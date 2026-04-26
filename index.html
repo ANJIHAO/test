@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>你的文学类型测试</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{
+      font-family:SimSun,serif;
+      background:#f8f5f0;
+      color:#333;
+      max-width:600px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .page{display:none;}
+    .page.active{display:block;}
+
+    /* 首页样式 */
+    .home{text-align:center;padding:80px 20px;}
+    .home h1{font-size:42px;margin-bottom:20px;}
+    .home p{color:#666;margin-bottom:50px;line-height:1.8;}
+    .btn{
+      padding:14px 36px;
+      background:#222;
+      color:#fff;
+      border:none;
+      border-radius:10px;
+      font-size:16px;
+      cursor:pointer;
+    }
+
+    /* 答题样式 */
+    .q-box{margin-top:40px;}
+    .q-title{font-size:18px;margin-bottom:20px;line-height:1.6;}
+    .option{
+      display:block;
+      width:100%;
+      padding:16px;
+      margin:10px 0;
+      border:1px solid #ccc;
+      border-radius:10px;
+      background:#fff;
+      text-align:left;
+      cursor:pointer;
+    }
+    .option.active{border-color:#222;background:#f0ede8;}
+    .next-btn{margin-top:30px;}
+
+    /* 结果页 */
+    .result-card{
+      background:#fff;
+      padding:30px;
+      border-radius:16px;
+      margin-top:20px;
+    }
+    #radarChart{margin:20px 0;}
+    .save-btn{
+      width:100%;
+      margin-top:20px;
+      padding:15px;
+      background:#8b2323;
+      color:#fff;
+      border:none;
+      border-radius:10px;
+      font-size:16px;
+      cursor:pointer;
+    }
+  </style>
+  <!-- 引入图表和下载工具 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+</head>
+<body>
+
+<!-- 首页 -->
+<div id="page1" class="page active">
+  <div class="home">
+    <h1>文学类型测试</h1>
+    <p>测出你骨子里属于哪一位文学原型<br>查看专属人格图示 · 可保存到本地</p>
+    <button class="btn" onclick="goPage(2)">开始测试</button>
+  </div>
+</div>
+
+<!-- 答题页 -->
+<div id="page2" class="page">
+  <div class="q-box">
+    <p class="q-title">1. 当你感到迷茫时，更倾向于？</p>
+    <div class="option" data-score="a:8,b:2,c:3,d:1" onclick="pick(this)">安静独处，向内消化情绪</div>
+    <div class="option" data-score="a:2,b:8,c:3,d:1" onclick="pick(this)">找朋友倾诉，被人理解</div>
+    <div class="option" data-score="a:3,b:2,c:8,d:1" onclick="pick(this)">看书听歌，借文字安放自己</div>
+    <div class="option" data-score="a:1,b:2,c:3,d:8" onclick="pick(this)">立刻行动，用忙碌逃避思绪</div>
+  </div>
+  <button class="btn next-btn" id="nextBtn" style="display:none" onclick="goPage(3)">查看结果</button>
+</div>
+
+<!-- 结果页 -->
+<div id="page3" class="page">
+  <div class="result-card" id="resultWrap">
+    <h2 style="text-align:center" id="resName">你的文学原型</h2>
+    <p style="text-align:center;color:#777;margin:10px 0" id="resSubtitle">—— 文艺灵魂型</p>
+    <canvas id="radarChart"></canvas>
+    <p id="resDesc" style="line-height:1.8;margin-top:20px;"></p>
+  </div>
+  <button class="save-btn" onclick="saveImg()">保存结果到本地</button>
+</div>
+
+<script>
+// 分数
+let score = {a:0,b:0,c:0,d:0};
+let hasPick = false;
+
+// 切换页面
+function goPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+  if(n===3) showResult();
+}
+
+// 选选项
+function pick(el){
+  document.querySelectorAll('.option').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  hasPick = true;
+
+  // 计分
+  let s = el.dataset.score.split(',');
+  s.forEach(item=>{
+    let [k,v] = item.split(':');
+    score[k] += Number(v);
+  });
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+// 展示结果+雷达图
+function showResult(){
+  let maxKey = Object.keys(score).reduce((a,b)=>score[a]>score[b]?a:b);
+  let name,sub,desc;
+
+  if(maxKey==='a'){
+    name = '孤独自省型';
+    sub = '偏卡夫卡式内心旁观人格';
+    desc = '你习惯和世界保持一点距离，内心敏感清醒，不爱喧闹应酬，更愿意和自己相处。';
+  }else if(maxKey==='b'){
+    name = '温柔入世型';
+    sub = '温情治愈系文学人格';
+    desc = '你心软共情力强，在意人际关系与情感温度，骨子里温柔且重情义。';
+  }else if(maxKey==='c'){
+    name = '文艺浪漫型';
+    sub = '诗人式理想灵魂';
+    desc = '你对文字、美学、氛围感格外偏爱，心里住着浪漫，容易被细节打动。';
+  }else{
+    name = '现实坚韧型';
+    sub = '现实向奋斗人格';
+    desc = '你不沉溺情绪，习惯靠行动解决问题，理智务实，内心有韧劲。';
+  }
+
+  document.getElementById('resName').innerText = name;
+  document.getElementById('resSubtitle').innerText = sub;
+  document.getElementById('resDesc').innerText = desc;
+
+  // 画雷达图示
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels:['孤独感','共情力','浪漫度','行动力','清醒度'],
+      datasets:[{
+        label:'你的人格维度',
+        data:[score.a,score.b,score.c,score.d,60],
+        backgroundColor:'rgba(139,35,35,0.2)',
+        borderColor:'rgba(139,35,35,1)',
+        borderWidth:2
+      }]
+    },
+    options:{
+      scales:{r:{beginAtZero:true,max:100}}
+    }
+  });
+}
+
+// 下载保存图片
+function saveImg(){
+  html2canvas(document.getElementById('resultWrap')).then(canvas=>{
+    canvas.toBlob(blob=>saveAs(blob,'文学测试结果.png'));
+  });
+}
+</script>
+</body>
+</html>
